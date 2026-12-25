@@ -1,0 +1,55 @@
+# EpicAuth Ruby SDK (`epicauth`)
+
+> Official zero-dependency Ruby SDK for [EpicAuth](https://epicauth.cc) — licensing, user authentication, HWID locking, remote variables, protected files, webhooks, and Ed25519-verified sessions.
+
+## Installation
+
+```bash
+gem install epicauth
+```
+
+Or in your `Gemfile`:
+
+```ruby
+gem "epicauth"
+```
+
+## Core Rules (Read Before Integrating)
+
+1. **Ask the user for real credentials**: Before generating final runnable code, ask the user for their `name`, `ownerid`, and `version` from **https://epicauth.cc/app**, and prefer loading them from environment variables (`EPICAUTH_APP_NAME`, `EPICAUTH_OWNER_ID`, `EPICAUTH_APP_VERSION`, `EPICAUTH_LICENSE`, `EPICAUTH_USERNAME`, `EPICAUTH_PASSWORD`).
+2. **Single-Instance Session Lifecycle**: Construct `EpicAuth::Client` **once** via `EpicAuth::Client.new(...)`, call `client.init` **once**, and reuse that same instance for every subsequent call (`license`, `login`, `var`, `get_var`, `set_var`, `file`, `check`, `logout`, etc.). Never recreate the client per request or pass `session_id` manually.
+3. **Thread-Safe Out of the Box**: `EpicAuth::Client` synchronizes internal session state behind Ruby `Monitor` locks. State getters (`user_data`, `app_data`) return immutable frozen snapshots.
+
+## Minimal Quickstart
+
+```ruby
+require "epicauth"
+
+client = EpicAuth::Client.new(
+  name: ENV.fetch("EPICAUTH_APP_NAME"),
+  ownerid: ENV.fetch("EPICAUTH_OWNER_ID"),
+  version: ENV.fetch("EPICAUTH_APP_VERSION")
+)
+
+client.init
+client.license(key: ENV.fetch("EPICAUTH_LICENSE"))
+
+if (user = client.user_data)
+  puts "Authenticated as #{user.username} (#{user.subscription})"
+end
+```
+
+## Documentation
+
+- [AI Integration Guide](AGENTS.md): Mandatory rules for AI coding assistants (credential prompts, single-instance lifecycle, verified Ruby API signatures).
+- [Getting Started](docs/getting-started.md): Gem installation, obtaining credentials from https://epicauth.cc/app, and minimal working examples.
+- [Session Lifecycle & Thread Safety](docs/session-lifecycle.md): Encapsulated session state, `Monitor` concurrency guarantees, `#inspect` redaction, and immutable snapshots.
+- [API Reference](docs/api-reference.md): Complete method signatures, option fields, immutable data models, and typed exception hierarchy.
+- [README](README.md): Project overview, quickstart examples, and RubyGems release guide.
+
+## Examples
+
+- [Interactive Console Auth](examples/console_auth.rb): Interactive console prompt choosing between license key or username/password login.
+- [License Auth](examples/license_auth.rb): License key authentication flow reading the key from the console.
+- [User Login](examples/login_user.rb): Username/password login from the console with hidden password input, optional 2FA, and app stats.
+- [Shared Client](examples/shared_client.rb): Sharing one initialized `EpicAuth::Client` safely across concurrent Ruby threads.
